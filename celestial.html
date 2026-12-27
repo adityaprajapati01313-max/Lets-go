@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Celestial Time Capsule ✨</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+    body {
+      min-height: 100vh;
+      background: #050505;
+      color: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+    canvas#starfield {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(145deg, rgba(20, 20, 22, 0.92), rgba(8, 8, 10, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 28px;
+      padding: 26px 20px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.95), 0 0 30px rgba(212, 175, 55, 0.12);
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+    .gold-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.55rem;
+      background: linear-gradient(90deg, #bf953f, #fcf6ba, #b38728, #fbf5b7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .script-sub {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.1rem;
+      color: #e6c25b;
+      margin-bottom: 8px;
+    }
+    .muted { font-size: 0.84rem; color: #a8a8b3; line-height: 1.5; margin-bottom: 18px; }
+    .hidden { display: none !important; }
+
+    /* Form Controls */
+    .field { text-align: left; margin-bottom: 13px; }
+    .field label { display: block; font-size: 0.78rem; color: #d4af37; margin-bottom: 5px; font-weight: 500; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      background: #0e0e10;
+      color: #fff;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: #fcf6ba; box-shadow: 0 0 12px rgba(212, 175, 55, 0.25); }
+    .upload-zone {
+      border: 1.5px dashed rgba(212, 175, 55, 0.5);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(212, 175, 55, 0.05);
+      cursor: pointer;
+      font-size: 0.84rem;
+      color: #fcf6ba;
+    }
+    #previewImg {
+      width: 85px; height: 85px; object-fit: cover; border-radius: 12px;
+      margin: 8px auto 0; display: none; border: 1.5px solid #d4af37;
+    }
+    .btn-gold {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #bf953f, #e6c25b, #aa771c);
+      color: #090909;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 8px 25px rgba(212, 175, 55, 0.3);
+      transition: transform 0.2s;
+    }
+    .btn-gold:active { transform: scale(0.97); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: #fcf6ba;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Progress Bar for 10 Pages */
+    .progress-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .chapter-badge {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #d4af37;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .dots-bar { display: flex; gap: 4px; }
+    .p-dot { width: 14px; height: 4px; border-radius: 4px; background: #222; transition: 0.3s; }
+    .p-dot.active { background: #e6c25b; box-shadow: 0 0 8px #e6c25b; }
+
+    /* Page 1: Lock Screen */
+    .pin-row { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
+    .pin-circle { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #d4af37; }
+    .pin-circle.on { background: #e6c25b; box-shadow: 0 0 12px #e6c25b; }
+    .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 260px; margin: 0 auto; }
+    .k-btn {
+      padding: 14px; border-radius: 14px; background: #111114;
+      border: 1px solid rgba(212, 175, 55, 0.2); color: #fcf6ba;
+      font-size: 1.2rem; font-weight: 600; cursor: pointer;
+    }
+    .k-btn:active { background: rgba(212, 175, 55, 0.25); }
+
+    /* Page 3: Live Timer */
+    .timer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0; }
+    .t-box {
+      background: #0e0e11; border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 14px; padding: 12px 4px;
+    }
+    .t-num { font-size: 1.35rem; font-weight: 700; color: #fcf6ba; }
+    .t-lbl { font-size: 0.68rem; color: #999; text-transform: uppercase; }
+
+    /* Page 4: Polaroid */
+    .polaroid {
+      background: #121215; padding: 10px 10px 24px; border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.45); max-width: 230px; margin: 12px auto;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.8);
+    }
+    .polaroid img { width: 100%; height: 210px; object-fit: cover; border-radius: 10px; }
+
+    /* Page 5: Letter */
+    .letter-card {
+      background: #0c0c0e; border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 16px; padding: 18px; text-align: left;
+      font-size: 0.9rem; line-height: 1.7; color: #eaeaea; min-height: 140px;
+      white-space: pre-wrap; margin: 14px 0;
+    }
+
+    /* Page 6: Scratch Card */
+    .scratch-wrap {
+      position: relative; width: 260px; height: 130px; margin: 16px auto;
+      border-radius: 16px; overflow: hidden; border: 1.5px solid #d4af37;
+      display: flex; align-items: center; justify-content: center;
+      background: #141418;
+    }
+    .scratch-secret { font-size: 1.05rem; font-weight: 600; color: #fcf6ba; padding: 12px; }
+    canvas#scratchCanvas { position: absolute; top: 0; left: 0; cursor: crosshair; touch-action: none; }
+
+    /* Page 7: Flip Cards */
+    .flip-card {
+      background: #111115; border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 14px; padding: 15px; margin-bottom: 10px; cursor: pointer;
+      transition: 0.3s;
+    }
+    .flip-card.revealed { background: rgba(212, 175, 55, 0.12); border-color: #fcf6ba; }
+
+    /* Page 8: Wheel Spinner */
+    .wheel-box {
+      background: #101014; border: 2px solid #d4af37; border-radius: 18px;
+      padding: 22px 14px; margin: 16px 0; font-size: 1.1rem; font-weight: 600;
+      color: #fcf6ba; min-height: 85px; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Page 9: Vouchers */
+    .vip-pass {
+      border: 1px dashed #d4af37; background: rgba(212, 175, 55, 0.06);
+      padding: 12px; border-radius: 12px; margin-bottom: 10px; cursor: pointer;
+      font-size: 0.88rem; color: #f5e6b3;
+    }
+    .vip-pass.claimed { background: rgba(46, 204, 113, 0.15); border-color: #2ecc71; color: #a3f7bf; }
+
+    .nav-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <!-- CREATOR STUDIO (CUSTOMIZE ALL 10 PAGES) -->
+  <div class="app-shell" id="creatorBox">
+    <h1 class="gold-title">CELESTIAL CAPSULE ✨</h1>
+    <p class="muted">Create a 10-Chapter Midnight Black & Gold interactive universe for someone unforgettable.</p>
+
+    <div class="field">
+      <label>1. 4-Digit Secret Passcode (Page 1)</label>
+      <input type="tel" id="inPin" maxlength="4" value="2026">
+    </div>
+    <div class="field">
+      <label>2. Recipient's Name / Main Title (Page 2)</label>
+      <input type="text" id="inName" value="For My Favorite Soul">
+    </div>
+    <div class="field">
+      <label>3. Special Date for Live Timer (Page 3)</label>
+      <input type="date" id="inDate" value="2024-01-01">
+    </div>
+    <div class="field">
+      <label>4. Upload Memory Photo from Gallery (Page 4)</label>
+      <div class="upload-zone" onclick="document.getElementById('inFile').click()">
+        <span id="upStatus">📸 Tap to choose photo from gallery</span>
+        <img id="previewImg">
+      </div>
+      <input type="file" id="inFile" accept="image/*" class="hidden" onchange="processPhoto(event)">
+    </div>
+    <div class="field">
+      <label>5. Handwritten Letter Message (Page 5)</label>
+      <textarea id="inLetter" rows="3">Every second with you feels like magic in a dark sky. Thank you for being my constant light and my favorite story.</textarea>
+    </div>
+    <div class="field">
+      <label>6. Hidden Scratch-Card Surprise (Page 6)</label>
+      <input type="text" id="inScratch" value="You win a surprise weekend getaway with me! ✈️✨">
+    </div>
+    <div class="field">
+      <label>7. Three Reasons They Are Special (Page 7)</label>
+      <input type="text" id="inR1" value="Your smile fixes my worst days" style="margin-bottom:6px;">
+      <input type="text" id="inR2" value="You understand my silence" style="margin-bottom:6px;">
+      <input type="text" id="inR3" value="Life feels effortless with you">
+    </div>
+    <div class="field">
+      <label>8. Two VIP Golden Vouchers (Page 9)</label>
+      <input type="text" id="inV1" value="Midnight Star-Gazing & Coffee Date ☕" style="margin-bottom:6px;">
+      <input type="text" id="inV2" value="1 Unlimited Shopping / Treat Pass 🛍️">
+    </div>
+
+    <button class="btn-gold" onclick="buildUniverse()">Generate 10-Page Secret Link 🚀</button>
+
+    <div id="resultArea" class="hidden" style="margin-top:16px; background:#0d0d10; padding:12px; border-radius:14px; border:1px solid #d4af37;">
+      <p style="font-size:0.8rem; color:#a3f7bf; margin-bottom:8px;">✅ Your 10-Page Universe is Ready!</p>
+      <input type="text" id="finalLink" readonly style="margin-bottom:8px; font-size:0.78rem;">
+      <button class="btn-gold" style="margin-top:0;" onclick="copyFinal()">Copy Link & Send on WhatsApp 💌</button>
+    </div>
+  </div>
+
+  <!-- 10-PAGE INTERACTIVE EXPERIENCE -->
+  <div class="app-shell hidden" id="experienceBox">
+    <div class="progress-wrap" id="topProgress">
+      <span class="chapter-badge" id="chapLabel">Chapter 1 / 10</span>
+      <div class="dots-bar" id="dotsContainer"></div>
+    </div>
+
+    <!-- PAGE 1: LOCK SCREEN -->
+    <div class="page" id="pg1">
+      <h1 class="gold-title">LOCKED UNIVERSE 🔒</h1>
+      <p class="muted">A 10-chapter time capsule was crafted exclusively for you. Enter the 4-digit key.</p>
+      <div class="pin-row" id="pinRow">
+        <div class="pin-circle"></div><div class="pin-circle"></div><div class="pin-circle"></div><div class="pin-circle"></div>
+      </div>
+      <p id="pinErr" style="color:#ff5e7e; font-size:0.8rem; height:18px; margin-bottom:8px;"></p>
+      <div class="pad">
+        <div class="k-btn" onclick="tapKey('1')">1</div><div class="k-btn" onclick="tapKey('2')">2</div><div class="k-btn" onclick="tapKey('3')">3</div>
+        <div class="k-btn" onclick="tapKey('4')">4</div><div class="k-btn" onclick="tapKey('5')">5</div><div class="k-btn" onclick="tapKey('6')">6</div>
+        <div class="k-btn" onclick="tapKey('7')">7</div><div class="k-btn" onclick="tapKey('8')">8</div><div class="k-btn" onclick="tapKey('9')">9</div>
+        <div class="k-btn" style="visibility:hidden;"></div><div class="k-btn" onclick="tapKey('0')">0</div><div class="k-btn" onclick="delKey()">⌫</div>
+      </div>
+    </div>
+
+    <!-- PAGE 2: GRAND OPENING -->
+    <div class="page hidden" id="pg2">
+      <p class="script-sub">Welcome Inside</p>
+      <h1 class="gold-title" id="outName">For My Favorite Soul</h1>
+      <p class="muted" style="margin-top:12px;">Every chapter ahead holds a piece of our story, live memories, and hidden surprises waiting just for you.</p>
+      <div style="font-size:3rem; margin:18px 0;">✨🖤✨</div>
+      <button class="btn-gold" onclick="goPage(3)">Begin Chapter 3 →</button>
+    </div>
+
+    <!-- PAGE 3: LIVE TIME COUNTER -->
+    <div class="page hidden" id="pg3">
+      <h1 class="gold-title">LIVE TIME CAPSULE ⏳</h1>
+      <p class="muted">Counting every single second since our journey began:</p>
+      <div class="timer-grid">
+        <div class="t-box"><div class="t-num" id="tDays">0</div><div class="t-lbl">Days</div></div>
+        <div class="t-box"><div class="t-num" id="tHrs">0</div><div class="t-lbl">Hours</div></div>
+        <div class="t-box"><div class="t-num" id="tMins">0</div><div class="t-lbl">Mins</div></div>
+        <div class="t-box"><div class="t-num" id="tSecs">0</div><div class="t-lbl">Secs</div></div>
+      </div>
+      <p style="font-size:0.8rem; color:#d4af37;">...and still counting forever.</p>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(2)">← Back</button>
+        <button class="btn-gold" style="margin-top:0;" onclick="goPage(4)">Next Chapter →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 4: POLAROID MEMORY -->
+    <div class="page hidden" id="pg4">
+      <h1 class="gold-title">FROZEN IN TIME 📸</h1>
+      <p class="muted">One frame that captures everything words cannot.</p>
+      <div class="polaroid" id="polFrame">
+        <img id="outImg" src="" alt="Memory">
+        <p class="script-sub" style="font-size:1.5rem; margin-top:8px; margin-bottom:0;">Forever Yours</p>
+      </div>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(3)">← Back</button>
+        <button class="btn-gold" style="margin-top:0;" onclick="goPage(5)">Read Letter →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 5: HANDWRITTEN LETTER -->
+    <div class="page hidden" id="pg5">
+      <h1 class="gold-title">MIDNIGHT NOTE ✒️</h1>
+      <div class="letter-card" id="outLetter"></div>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(4)">← Back</button>
+        <button class="btn-gold" style="margin-top:0;" onclick="goPage(6)">Unlock Secret →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 6: SCRATCH CARD -->
+    <div class="page hidden" id="pg6">
+      <h1 class="gold-title">SCRATCH & REVEAL 🪙</h1>
+      <p class="muted">Rub your finger across the golden card below to uncover your hidden surprise!</p>
+      <div class="scratch-wrap">
+        <div class="scratch-secret" id="outScratch">Surprise!</div>
+        <canvas id="scratchCanvas" width="260" height="130"></canvas>
+      </div>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(5)">← Back</button>
+        <button class="btn-gold" style="margin-top:0;" onclick="goPage(7)">Next Chapter →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 7: 3 REASONS FLIP CARDS -->
+    <div class="page hidden" id="pg7">
+      <h1 class="gold-title">3 TRUTHS ABOUT YOU 💫</h1>
+      <p class="muted">Tap each golden card to reveal why you are unmatched.</p>
+      <div class="flip-card" onclick="revealReason(this, 0)">✨ Tap to Reveal Truth #1</div>
+      <div class="flip-card" onclick="revealReason(this, 1)">✨ Tap to Reveal Truth #2</div>
+      <div class="flip-card" onclick="revealReason(this, 2)">✨ Tap to Reveal Truth #3</div>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(6)">← Back</button>
+        <button class="btn-gold" style="margin-top:0;" onclick="goPage(8)">Spin Wheel →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 8: LIVE WISH SPINNER -->
+    <div class="page hidden" id="pg8">
+      <h1 class="gold-title">DESTINY SPINNER 🎡</h1>
+      <p class="muted">Spin the wheel—whatever it lands on, I owe you today!</p>
+      <div class="wheel-box" id="wheelDisplay">Tap Spin Below ✨</div>
+      <button class="btn-gold" onclick="spinDestiny()">Spin The Wheel 🎲</button>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(7)">← Back</button>
+        <button class="btn-outline" onclick="goPage(9)">VIP Passes →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 9: GOLDEN VIP VOUCHERS -->
+    <div class="page hidden" id="pg9">
+      <h1 class="gold-title">GOLDEN VIP PASSES 🎟️</h1>
+      <p class="muted">Tap a pass to claim it anytime—no expiration date.</p>
+      <div class="vip-pass" onclick="claimPass(this)" id="outV1"></div>
+      <div class="vip-pass" onclick="claimPass(this)" id="outV2"></div>
+      <div class="nav-row">
+        <button class="btn-outline" onclick="goPage(8)">← Back</button>
+        <button class="btn-gold" style="margin-top:0;" onclick="goPage(10)">Grand Finale →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 10: GRAND FINALE -->
+    <div class="page hidden" id="pg10">
+      <p class="script-sub">Chapter 10 • Always & Forever</p>
+      <h1 class="gold-title">YOU ARE MY UNIVERSE 🌌</h1>
+      <p class="muted" style="margin-top:12px;">Thank you for unlocking all 10 chapters. No matter where life goes, this little corner of the internet belongs to us.</p>
+      <button class="btn-gold" onclick="launchFireworks()">Celebrate Again ✨🎆</button>
+      <div class="nav-row" style="justify-content:center;">
+        <button class="btn-outline" onclick="goPage(2)">↺ Replay From Start</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Starfield Animation
+    const sf = document.getElementById('starfield');
+    const sctx = sf.getContext('2d');
+    sf.width = window.innerWidth; sf.height = window.innerHeight;
+    const stars = Array.from({length: 90}, () => ({
+      x: Math.random() * sf.width, y: Math.random() * sf.height,
+      r: Math.random() * 1.5 + 0.3, s: Math.random() * 0.4 + 0.1
+    }));
+    function animStars() {
+      sctx.clearRect(0, 0, sf.width, sf.height);
+      sctx.fillStyle = '#fcf6ba';
+      stars.forEach(st => {
+        st.y -= st.s; if (st.y < 0) st.y = sf.height;
+        sctx.beginPath(); sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); sctx.fill();
+      });
+      requestAnimationFrame(animStars);
+    }
+    animStars();
+
+    let photoBase64 = "";
+    let capsule = null;
+    let pinBuffer = "";
+    let currentPg = 1;
+
+    function processPhoto(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement('canvas');
+          const max = 230;
+          let w = im.width, h = im.height;
+          if (w > h && w > max) { h *= max / w; w = max; }
+          else if (h > max) { w *= max / h; h = max; }
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(im, 0, 0, w, h);
+          photoBase64 = c.toDataURL('image/jpeg', 0.5);
+          const p = document.getElementById('previewImg');
+          p.src = photoBase64; p.style.display = 'block';
+          document.getElementById('upStatus').innerText = "✅ Photo Added! Tap to change";
+        };
+        im.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    }
+
+    function buildUniverse() {
+      const pin = document.getElementById('inPin').value.trim();
+      if (pin.length !== 4 || isNaN(pin)) { alert("Enter a 4-digit passcode."); return; }
+      const data = {
+        p: pin,
+        n: document.getElementById('inName').value,
+        d: document.getElementById('inDate').value,
+        i: photoBase64,
+        l: document.getElementById('inLetter').value,
+        s: document.getElementById('inScratch').value,
+        r: [document.getElementById('inR1').value, document.getElementById('inR2').value, document.getElementById('inR3').value],
+        v1: document.getElementById('inV1').value,
+        v2: document.getElementById('inV2').value
+      };
+      const hash = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      const url = window.location.href.split('#')[0] + "#" + hash;
+      document.getElementById('finalLink').value = url;
+      document.getElementById('resultArea').classList.remove('hidden');
+    }
+
+    function copyFinal() {
+      const el = document.getElementById('finalLink');
+      el.select(); el.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(el.value);
+      alert("10-Page Secret Link Copied! Share it now.");
+    }
+
+    window.onload = () => {
+      const bar = document.getElementById('dotsContainer');
+      for (let i = 1; i <= 10; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-dot' + (i === 1 ? ' active' : '');
+        d.id = 'dot' + i;
+        bar.appendChild(d);
+      }
+      if (window.location.hash.length > 1) {
+        try {
+          capsule = JSON.parse(decodeURIComponent(escape(atob(window.location.hash.substring(1)))));
+          document.getElementById('creatorBox').classList.add('hidden');
+          document.getElementById('experienceBox').classList.remove('hidden');
+        } catch (err) {}
+      }
+    };
+
+    function tapKey(k) {
+      if (pinBuffer.length < 4) {
+        pinBuffer += k; updateCircles();
+        if (pinBuffer.length === 4) setTimeout(verifyPin, 200);
+      }
+    }
+    function delKey() { pinBuffer = pinBuffer.slice(0, -1); updateCircles(); document.getElementById('pinErr').innerText = ""; }
+    function updateCircles() {
+      document.querySelectorAll('.pin-circle').forEach((c, idx) => c.classList.toggle('on', idx < pinBuffer.length));
+    }
+
+    function verifyPin() {
+      if (pinBuffer === capsule.p) {
+        document.getElementById('outName').innerText = capsule.n;
+        document.getElementById('outLetter').innerText = capsule.l;
+        document.getElementById('outScratch').innerText = capsule.s;
+        document.getElementById('outV1').innerText = capsule.v1;
+        document.getElementById('outV2').innerText = capsule.v2;
+        if (capsule.i) document.getElementById('outImg').src = capsule.i;
+        else document.getElementById('polFrame').classList.add('hidden');
+        startLiveTimer(capsule.d);
+        initScratch();
+        goPage(2);
+      } else {
+        document.getElementById('pinErr').innerText = "Wrong Passcode. Try Again!";
+        pinBuffer = ""; updateCircles();
+      }
+    }
+
+    function goPage(num) {
+      document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+      document.getElementById('pg' + num).classList.remove('hidden');
+      currentPg = num;
+      document.getElementById('chapLabel').innerText = `Chapter ${num} / 10`;
+      for (let i = 1; i <= 10; i++) {
+        document.getElementById('dot' + i).classList.toggle('active', i <= num);
+      }
+      if (num === 10) launchFireworks();
+    }
+
+    function startLiveTimer(dateStr) {
+      const start = new Date(dateStr || "2024-01-01").getTime();
+      setInterval(() => {
+        const diff = Math.max(0, Date.now() - start);
+        document.getElementById('tDays').innerText = Math.floor(diff / 86400000);
+        document.getElementById('tHrs').innerText = Math.floor((diff / 3600000) % 24);
+        document.getElementById('tMins').innerText = Math.floor((diff / 60000) % 60);
+        document.getElementById('tSecs').innerText = Math.floor((diff / 1000) % 60);
+      }, 1000);
+    }
+
+    function initScratch() {
+      const c = document.getElementById('scratchCanvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#090909';
+      ctx.font = 'bold 15px Poppins';
+      ctx.fillText('SCRATCH HERE ✨', 68, 70);
+      let scratching = false;
+      const scratch = (x, y) => {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill();
+      };
+      c.addEventListener('mousedown', () => scratching = true);
+      c.addEventListener('mouseup', () => scratching = false);
+      c.addEventListener('mousemove', e => { if (scratching) scratch(e.offsetX, e.offsetY); });
+      c.addEventListener('touchmove', e => {
+        e.preventDefault();
+        const rect = c.getBoundingClientRect();
+        const t = e.touches[0];
+        scratch(t.clientX - rect.left, t.clientY - rect.top);
+      }, {passive: false});
+    }
+
+    function revealReason(el, idx) {
+      if (!el.classList.contains('revealed')) {
+        el.classList.add('revealed');
+        el.innerText = "💛 " + capsule.r[idx];
+      }
+    }
+
+    function spinDestiny() {
+      const options = ["Long Night Drive 🚗✨", "Ice Cream & Dessert Treat 🍨", "100% Honest Truth Question 🤫", "Movie Marathon Night 🎬", "Warm Tight Hug Right Now 🫂"];
+      const box = document.getElementById('wheelDisplay');
+      let count = 0;
+      const iv = setInterval(() => {
+        box.innerText = options[count % options.length];
+        count++;
+        if (count > 16) {
+          clearInterval(iv);
+          box.innerText = "🎉 Won: " + options[Math.floor(Math.random() * options.length)];
+        }
+      }, 80);
+    }
+
+    function claimPass(el) {
+      if (!el.classList.contains('claimed')) {
+        el.classList.add('claimed');
+        el.innerText = "✅ CLAIMED: " + el.innerText;
+      }
+    }
+
+    function launchFireworks() {
+      for (let i = 0; i < 35; i++) {
+        const spark = document.createElement('div');
+        spark.innerText = ['✨', '💛', '⭐', '🎆'][Math.floor(Math.random() * 4)];
+        spark.style.position = 'fixed';
+        spark.style.left = Math.random() * 100 + 'vw';
+        spark.style.top = '-20px';
+        spark.style.fontSize = (Math.random() * 14 + 14) + 'px';
+        spark.style.zIndex = '99';
+        spark.style.transition = 'transform 2.5s linear, opacity 2.5s';
+        document.body.appendChild(spark);
+        setTimeout(() => {
+          spark.style.transform = `translateY(${window.innerHeight + 50}px) rotate(360deg)`;
+          spark.style.opacity = '0';
+        }, 50);
+        setTimeout(() => spark.remove(), 2600);
+      }
+    }
+  </script>
+</body>
+</html>
